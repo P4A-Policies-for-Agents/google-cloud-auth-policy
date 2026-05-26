@@ -1,0 +1,38 @@
+# Copyright 2026 Salesforce, Inc. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+---
+apiVersion: gateway.mulesoft.com/v1alpha1
+kind: ApiInstance
+metadata:
+  name: ingress-http
+spec:
+  address: http://0.0.0.0:8081/adk-erp-agent/
+  services:
+    upstream:
+      address: "http://35.190.89.116"
+      routes:
+        - config:
+            destinationPath: /erp-agent/a2a/app/
+      policies:
+        - policyRef:
+            name: google-cloud-auth-flex-v1-0 # This value will be overriden during 'make run' execution
+            namespace: default
+          config:
+            tokenType: identity_token
+            targetAudience: "https://YOUR-SERVICE.run.app"
+            clientEmail: "YOUR-PROJECT-ID-compute@developer.gserviceaccount.com"
+            privateKey: |
+              -----BEGIN PRIVATE KEY-----
+              MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCdummyKeyForTesting
+              PurposesOnlyThisIsNotARealPrivateKeyAndShouldNotBeUsedInProduction
+              EnvironmentsThisIsJustAPlaceholderForTestingPurposesOnlyPleaseDoNot
+              UseThisKeyInAnyRealApplicationOrServiceItIsCompletelyFakeAndWillNot
+              WorkForAnyRealAuthenticationOrAuthorizationPurposesThisIsJustForTest
+              -----END PRIVATE KEY-----
+            privateKeyId: "YOUR_PRIVATE_KEY_ID"
+            tokenUri: https://oauth2.googleapis.com/token
+            #scope: https://www.googleapis.com/auth/cloud-platform
+  policies:
+    - policyRef:
+        name: google-cloud-auth-flex-v1-0
+        namespace: default

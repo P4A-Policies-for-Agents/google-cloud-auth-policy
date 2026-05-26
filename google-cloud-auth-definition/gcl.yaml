@@ -1,0 +1,70 @@
+---
+apiVersion: gateway.mulesoft.com/v1alpha1
+kind: Extension
+metadata:
+  labels:
+    title: Credential Injection - GCP JWT Bearer (OIDC & OAuth 2.0)
+    description: GCP service account auth via OAuth 2.0 JWT Bearer (RFC 7523). Supports OIDC identity tokens and OAuth 2.0 access tokens with caching. For Cloud Run, IAP, API Gateway, and Google Cloud APIs.
+    category: Security
+    metadata/interfaceScope: api
+    metadata/capabilities/injectionPoint: outbound
+    metadata/capabilities/assetTypes: a2a,mcp,llm
+spec:
+  extends:
+    - name: extension-definition
+      namespace: default
+  # Note: Do NOT add extension-outbound here. Outbound behavior is indicated via
+  # metadata/capabilities/injectionPoint: outbound. Adding extension-outbound causes
+  # Omni Gateway to reject policy binding to ApiInstance targets.
+  properties:
+    tokenType:
+      type: string
+      enum:
+        - identity_token
+        - access_token
+      description: Type of token to generate. 'identity_token' uses target_audience claim (for Cloud Run, IAP, API Gateway). 'access_token' uses scope claim (for Google Cloud APIs).
+    targetAudience:
+      type: string
+      description: Optional target audience for the identity token (e.g., https://my-service-hash-uc.a.run.app). If specified, this value overrides the upstream request URL as the audience.
+      "@rendering":
+        "@visibleOn":
+          - property: tokenType
+            value: identity_token
+    clientEmail:
+      type: string
+      description: Service account email address (e.g., service-account@project.iam.gserviceaccount.com). Used as the issuer (iss) and subject (sub) claims in the JWT assertion.
+    privateKey:
+      type: string
+      description: RSA private key in PKCS#8 PEM format. Used to sign the JWT assertion. Line breaks can be escaped as \n or included as actual newlines. The key must correspond to the privateKeyId.
+      "@context": {
+        "@characteristics": [
+          "security:sensitive"
+        ]
+      }
+    privateKeyId:
+      type: string
+      description: Unique identifier for the private key. Used as the key ID (kid) in the JWT header to identify which key was used to sign the assertion.
+      "@context": {
+        "@characteristics": [
+          "security:sensitive"
+        ]
+      }
+    tokenUri:
+      type: string
+      format: service
+      description: OAuth2 token endpoint URL for exchanging JWT assertions for tokens. Must include the /token path (e.g., https://oauth2.googleapis.com/token). This should match a service defined in the API configuration. Used as the audience (aud) claim in the JWT assertion.
+      default: https://oauth2.googleapis.com/token
+    scope:
+      type: string
+      description: Space-separated OAuth2 scopes for access token mode (e.g., 'https://www.googleapis.com/auth/cloud-platform'). Used when tokenType is 'access_token', ignored for 'identity_token'.
+      default: https://www.googleapis.com/auth/cloud-platform
+      "@rendering":
+        "@visibleOn":
+          - property: tokenType
+            value: access_token
+  required:
+    - clientEmail
+    - privateKey
+    - privateKeyId
+    - tokenUri
+    - tokenType
